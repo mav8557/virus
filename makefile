@@ -6,7 +6,7 @@ virus: virus.asm
 	chmod +x bin/virus
 	gcc -o bin/static_test -static test.c
 	gcc -o bin/pie_test -fPIC -pie test.c
-	go build -o bin/gobin hello.go
+	go build -ldflags="-linkmode=external" -o bin/gobin hello.go
 	rustc hello.rs -o bin/rustbin
 	cp /bin/ls bin/
 
