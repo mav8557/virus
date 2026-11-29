@@ -1,0 +1,59 @@
+name: infection test
+
+on:
+  push:
+    branches: [nasm-port-ci]
+  workflow_dispatch:
+
+jobs:
+  infect:
+    # ubuntu-latest is a native x86-64 Linux runner, unlike Docker-on-Mac emulation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install nasm and gcc
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nasm gcc libc6-dev
+
+      - name: Assemble virus (same command as makefile)
+        run: |
+          python3 ascii.py payload.txt > art.asm
+          mkdir -p bin && nasm -f bin virus.asm -o bin/virus && chmod +x bin/virus
+          uname -m
+
+      - name: Build test binaries in an isolated directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/t"
+          cd "$RUNNER_TEMP/t"
+          cp "$GITHUB_WORKSPACE/bin/virus" .
+          gcc -o static_test -static "$GITHUB_WORKSPACE/test.c"
+          gcc -o pie_test -fPIC -pie "$GITHUB_WORKSPACE/test.c"
+          mkdir -p lsdir && cp /bin/ls lsdir/ls && cp lsdir/ls ./ls
+          cp /bin/true ./true_copy
+          chmod +x virus static_test pie_test ls true_copy
+
+      - name: Generation 0: virus prints its payload
+        run: |
+          cd "$RUNNER_TEMP/t"
+          ./virus > gen0.out; echo "exit=$?"
+          grep -q "NOO YOU CAN'T" gen0.out && echo "payload OK"
+
+      - name: Run virus to infect targets
+        run: |
+          cd "$RUNNER_TEMP/t"
+          ./virus > infect.out 2>&1; echo "exit=$?"
+          for f in static_test pie_test ls true_copy; do
+            printf "%s marker: " $f; od -An -c -j9 -N3 $f
+          done
+
+      - name: Infected targets must run
+        run: |
+          cd "$RUNNER_TEMP/t"
+          fail=0
+          ./static_test; rc=$?; echo "static_test exit=$rc"; [ $rc -eq 0 ] || fail=1
+          ./pie_test;    rc=$?; echo "pie_test exit=$rc";    [ $rc -eq 0 ] || fail=1
+          ./ls -l . >/dev/null; rc=$?; echo "ls exit=$rc"; [ $rc -eq 0 ] || fail=1
+          ./true_copy;   rc=$?; echo "true_copy exit=$rc";   [ $rc -eq 0 ] || fail=1
+          exit $fail
