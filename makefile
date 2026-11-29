@@ -2,7 +2,7 @@
 virus: virus.asm
 	mkdir -p bin/
 	python3 ascii.py payload.txt > art.asm
-	fasm virus.asm bin/virus
+	nasm -f bin virus.asm -o bin/virus
 	chmod +x bin/virus
 	gcc -o bin/static_test -static test.c
 	gcc -o bin/pie_test -fPIC -pie test.c
