@@ -1,7 +1,7 @@
 # Virus
 A simple polymorphic ELF virus
 
-Works for C, C++, and Rust binaries, static, dynamically linked, or PIE.
+Works for C, C++, Rust, and Go binaries, static, dynamically linked, or PIE.
 
 ## Instructions
 
