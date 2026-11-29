@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Install useful tools
 RUN apt update
-RUN apt install -y vim gcc gdb make fasm strace xxd git python3 rustc golang
+RUN apt install -y vim gcc gdb make nasm strace xxd git python3 rustc golang
 
 # set up gdb
 RUN echo "set disassembly-flavor intel" > /root/.gdbinit
