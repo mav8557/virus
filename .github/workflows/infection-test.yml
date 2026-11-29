@@ -34,7 +34,7 @@ jobs:
           cp /bin/true ./true_copy
           chmod +x virus static_test pie_test ls true_copy
 
-      - name: Generation 0: virus prints its payload
+      - name: "Generation 0: virus prints its payload"
         run: |
           cd "$RUNNER_TEMP/t"
           ./virus > gen0.out; echo "exit=$?"
