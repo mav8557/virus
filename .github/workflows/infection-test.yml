@@ -13,10 +13,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install nasm and gcc
+      - name: Install nasm, gcc, and Go
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq nasm gcc libc6-dev
+          sudo apt-get install -y -qq nasm gcc libc6-dev golang-go
 
       - name: Assemble virus (same command as makefile)
         run: |
@@ -31,9 +31,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/bin/virus" .
           gcc -o static_test -static "$GITHUB_WORKSPACE/test.c"
           gcc -o pie_test -fPIC -pie "$GITHUB_WORKSPACE/test.c"
+          go build -ldflags="-linkmode=external" -o gobin "$GITHUB_WORKSPACE/hello.go"
           mkdir -p lsdir && cp /bin/ls lsdir/ls && cp lsdir/ls ./ls
           cp /bin/true ./true_copy
-          chmod +x virus static_test pie_test ls true_copy
+          chmod +x virus static_test pie_test gobin ls true_copy
 
       - name: "Generation 0: virus prints its payload"
         run: |
@@ -45,7 +46,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/t"
           ./virus > infect.out 2>&1; echo "exit=$?"
-          for f in static_test pie_test ls true_copy; do
+          for f in static_test pie_test gobin ls true_copy; do
             printf "%s marker: " $f; od -An -c -j9 -N3 $f
           done
 
@@ -55,6 +56,7 @@ jobs:
           fail=0
           ./static_test; rc=$?; echo "static_test exit=$rc"; [ $rc -eq 0 ] || fail=1
           ./pie_test;    rc=$?; echo "pie_test exit=$rc";    [ $rc -eq 0 ] || fail=1
+          ./gobin;       rc=$?; echo "gobin exit=$rc";       [ $rc -eq 0 ] || fail=1
           ./ls -l . >/dev/null; rc=$?; echo "ls exit=$rc"; [ $rc -eq 0 ] || fail=1
           ./true_copy;   rc=$?; echo "true_copy exit=$rc";   [ $rc -eq 0 ] || fail=1
           exit $fail
