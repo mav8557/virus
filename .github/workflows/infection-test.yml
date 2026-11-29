@@ -3,6 +3,7 @@ name: infection test
 on:
   push:
     branches: [nasm-port-ci]
+  pull_request:
   workflow_dispatch:
 
 jobs:
